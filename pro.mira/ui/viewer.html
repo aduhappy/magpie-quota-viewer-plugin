@@ -655,18 +655,24 @@
 
       function sendRefreshPrompt() {
         var cmd = '请运行 /magpie-quota-viewer 随包脚本 fetch_magpie_quotas.py --out _magpie_quotas.json 刷新本机 Magpie 剩余额度快照（零凭据只读），并用一句话汇报各渠道剩余额度。';
+        function copyCmd() {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(cmd).then(function () {
+              toast('已复制刷新指令，粘贴发给主控即可');
+            }).catch(function () { toast('请让主控运行 fetch_magpie_quotas.py'); });
+          }
+        }
         if (space && space.ui && typeof space.ui.fillComposer === 'function') {
           try {
-            space.ui.fillComposer(cmd);
-            toast('已填入主控输入框，直接发送即可刷新');
+            // Mira 0.0.941 起会返回 { ok: false, code } 表示没填进去；旧版没有返回值，按成功处理
+            Promise.resolve(space.ui.fillComposer(cmd)).then(function (r) {
+              if (r && r.ok === false) copyCmd();
+              else toast('已填入主控输入框，直接发送即可刷新');
+            }, copyCmd);
             return;
           } catch (e) {}
         }
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(cmd).then(function () {
-            toast('已复制刷新指令，粘贴发给主控即可');
-          }).catch(function () { toast('请让主控运行 fetch_magpie_quotas.py'); });
-        }
+        copyCmd();
       }
 
       async function handleRefreshClick() {

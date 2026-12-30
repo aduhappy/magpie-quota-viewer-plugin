@@ -785,18 +785,24 @@
       }
 
       function sendPrompt(cmd, okMsg) {
+        function copyCmd() {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(cmd).then(function () {
+              toast('已复制指令到剪贴板');
+            }).catch(function () { toast(okMsg); });
+          }
+        }
         if (space && space.ui && typeof space.ui.fillComposer === 'function') {
           try {
-            space.ui.fillComposer(cmd);
-            toast(okMsg);
+            // Mira 0.0.941 起会返回 { ok: false, code } 表示没填进去；旧版没有返回值，按成功处理
+            Promise.resolve(space.ui.fillComposer(cmd)).then(function (r) {
+              if (r && r.ok === false) copyCmd();
+              else toast(okMsg);
+            }, copyCmd);
             return;
           } catch (e) {}
         }
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(cmd).then(function () {
-            toast('已复制指令到剪贴板');
-          }).catch(function () { toast(okMsg); });
-        }
+        copyCmd();
       }
 
       function render() {
